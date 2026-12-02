@@ -1,7 +1,7 @@
---extra-index-url https://download.pytorch.org/whl/cpu
-torch
-pandas
+# NOTE: do NOT list torch here. On Hugging Face ZeroGPU, PyTorch is preinstalled in a supported version, and listing it
+# can trigger a "torch version not compatible with ZeroGPU" configuration error. For local use: pip install torch gradio
+pandas==3.0.6
+scikit-learn==1.9.1
 numpy
-scikit-learn
 joblib
 matplotlib

@@ -1,4 +1,14 @@
-"""GHGuard - Hugging Face Space app (Gradio). Runs on free CPU hardware."""
+"""GHGuard - Hugging Face Space app (Gradio). Works on ZeroGPU (free tier) and on plain CPU."""
+# ZeroGPU requires `spaces` to be imported BEFORE torch (predict.py imports torch below).
+try:
+    import spaces
+    GPU = spaces.GPU
+except ImportError:                       # local machine / non-ZeroGPU: the decorator becomes a no-op
+    def GPU(*args, **kwargs):
+        if len(args) == 1 and callable(args[0]) and not kwargs:
+            return args[0]
+        return lambda f: f
+
 import os
 import sys
 
@@ -20,6 +30,22 @@ DEMO_REPOS = pd.read_csv(os.path.join(HERE, "data", "audit_repos.csv"))
 DEMO_ALERTS, _ = DET.score(DEMO_DF, DEMO_REPOS, alert_from=META["split"])
 MAX_ROWS = 1_000_000
 SHOW = ["rank", "token", "day", "score", "percentile_vs_normal", "severity", "why", "events"]
+
+
+@GPU(duration=15)
+def gpu_selftest():
+    """Optional diagnostic. Scoring itself runs on CPU (fast enough); this only proves the GPU path works.
+    Uses a few seconds of the visitor's daily ZeroGPU quota when clicked."""
+    import time
+    import torch
+    if not torch.cuda.is_available():
+        return "No GPU visible: running on CPU (expected on a plain-CPU machine)."
+    x = torch.randn(4096, 4096, device="cuda")
+    torch.cuda.synchronize(); t = time.time()
+    for _ in range(10):
+        y = x @ x
+    torch.cuda.synchronize()
+    return f"GPU OK: {torch.cuda.get_device_name(0)} | 10 matmuls (4096x4096) in {time.time() - t:.3f}s"
 
 
 def _show(alerts, top_k):
@@ -134,6 +160,11 @@ with gr.Blocks(title="GHGuard - compromised GitHub token detection") as demo:
         sel2.change(drill, [sel2, st_alerts, st_df], [plot2, events2])
     with gr.Tab("About & limitations"):
         gr.Markdown(ABOUT)
+        gr.Markdown("**Hardware self-test** (scoring runs on CPU; this only checks the GPU path, "
+                    "and spends a few seconds of GPU quota if you are on ZeroGPU):")
+        gpu_btn = gr.Button("Run GPU self-test")
+        gpu_out = gr.Textbox(label="Result", interactive=False)
+        gpu_btn.click(gpu_selftest, None, gpu_out)
 
 if __name__ == "__main__":
     demo.launch()

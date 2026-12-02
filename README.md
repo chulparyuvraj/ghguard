@@ -5,7 +5,7 @@ colorFrom: blue
 colorTo: indigo
 sdk: gradio
 sdk_version: 6.33.0
-python_version: "3.11"
+python_version: "3.12.12"
 app_file: app.py
 pinned: false
 ---
@@ -48,19 +48,22 @@ scripts/
 
 ## Reproduce
 ```
-pip install -r requirements.txt gradio
+pip install torch gradio -r requirements.txt
 python scripts/synth_github_audit.py --out data/audit.csv.gz
 python scripts/baseline_eval.py data/audit.csv.gz
 python scripts/train_final.py --audit data/audit.csv.gz --repos data/audit_repos.csv --out artifacts   # uses GPU if present
 python app.py
 ```
 
-## Deploy to Hugging Face Spaces
-1. huggingface.co → New → Space → SDK **Gradio** → hardware **CPU basic** → create.
-2. Upload this whole folder (README.md with the YAML header at the top, app.py, requirements.txt,
-   artifacts/, data/, scripts/) via the web "Upload files" button, or `git clone` the Space repo, copy the files in,
-   `git add . && git commit -m init && git push`.
-3. Wait for the build log to finish (first build downloads PyTorch CPU). Open the Space URL.
+## Deploy to Hugging Face Spaces (free tier = ZeroGPU)
+On the free tier, Gradio Spaces run on **ZeroGPU** (CPU Basic needs PRO). ZeroGPU needs: a Hugging Face account with
+verified email that is >30 days old (max 2 free ZeroGPU Spaces), the Gradio SDK, and at least one `@spaces.GPU`
+function (this app has a small GPU self-test button for that). Scoring itself runs on CPU, so normal use spends no GPU
+quota (free accounts get a few GPU minutes per day, only used by the self-test).
+1. huggingface.co -> New -> Space -> SDK **Gradio** -> template **Blank** -> hardware **ZeroGPU** -> create.
+2. Push this folder to the Space repo (`git push space main --force` the first time).
+3. Do not add `torch` to requirements.txt (preinstalled on ZeroGPU). Check the build log; if it reports an
+   incompatible package version, read the error text: it lists what is supported.
 
 ## Limitations
 Synthetic data; assumed `api.request` events and ASN enrichment; daily (not real-time) windows; uploaded logs need a
