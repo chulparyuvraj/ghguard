@@ -31,19 +31,61 @@ exists). Treat all numbers as results on a benchmark I designed, not as real-wor
 Across 3 fresh seeds the PR-AUC gain from sequence surprise was +0.04 to +0.09, but recall / low-and-slow gains
 were inconsistent (0.57–0.86 low-and-slow). Do not over-read a single seed.
 
+## Architecture
+```mermaid
+flowchart LR
+    A["GitHub audit-log events"] --> B["Per-token-day features<br/>baseline + history rarity + 7-day windows"]
+    A --> C["Event encoder<br/>categorical fields + per-token rarity buckets"]
+    C --> D["GRU next-event model<br/>trained on clean data only"]
+    D --> E["Surprise features<br/>mean/max NLL, count of unexpected events"]
+    B --> F["Isolation Forest"]
+    E --> F
+    F --> G["Ranked token-days<br/>+ plain-language reasons"]
+    G --> H["Gradio app<br/>Hugging Face Space"]
+    G --> I["FastAPI /score"]
+    I --> J["Webhook alert<br/>Slack or JSON"]
+    I --> K["Dry-run revocation plan<br/>human approves"]
+```
+Key design choices: every feature compares an event with **that token's own earlier history** (strictly before the day, no
+leakage); the sequence model is trained **only on clean pre-attack data** and evaluated with **token-fold cross-fitting**
+so scores are out-of-sample; revocation is **dry-run only** on purpose.
+
+## API (FastAPI)
+```
+pip install torch -r requirements-api.txt -r requirements.txt
+GHGUARD_API_KEY=change-me uvicorn service.api:app --port 8000
+GHGUARD_API_KEY=change-me python scripts/api_demo.py        # scores the bundled sample log
+```
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | status, model baseline date, deployed eval metrics |
+| `POST /score` | score events -> ranked alerts with reasons; optional `notify` (webhook) and `plan_revocation` (dry-run) |
+| `POST /revoke/plan` | dry-run containment checklist for one hashed token |
+| `POST /revoke/execute` | always `501`: automatic revocation is intentionally not implemented |
+
+Security notes: requests need `X-API-Key` (server **fails closed** with 503 if no key is configured; dev-only override
+`GHGUARD_ALLOW_NO_AUTH=1`); the webhook URL is **server-side config only** (`GHGUARD_WEBHOOK_URL`), never taken from a
+request, so the API cannot be used for SSRF; webhook failures never break scoring. Docker: `docker build -t ghguard .`
+(Dockerfile not yet built in my test environment).
+
+## Tests and CI
+```
+pip install torch -r requirements-dev.txt && pytest -q      # 38 tests, ~30 s
+```
+Covers the data generator (determinism, clean burn-in, labels), leakage-sensitive feature code (verified to **fail** if a
+leakage bug is injected), windowing, inference output contract, the API (auth, validation, webhook, dry-run) and the
+safety properties above. GitHub Actions (`.github/workflows/ci.yml`) runs lint + tests on every push/PR.
+
 ## Repo layout
 ```
 app.py                    Gradio app (Hugging Face Space entry point)
-requirements.txt
+service/                  FastAPI scoring API (api.py) + webhook & dry-run revocation (response.py)
+scripts/                  synth_github_audit.py, baseline_eval.py, week2_eval.py, seq_model.py,
+                          train_final.py, predict.py, api_demo.py
 artifacts/                gru.pt, iso.joblib, meta.json   (produced by train_final.py)
-data/                     audit.csv.gz, audit.csv.gz.attacks.csv, audit_repos.csv
-scripts/
-  synth_github_audit.py   synthetic audit-log generator (labeled attacks + hard negatives)
-  baseline_eval.py        week 1: rule + IsolationForest baselines
-  week2_eval.py           week 2: history-aware features
-  seq_model.py            week 3: GRU sequence model, cross-fitted evaluation
-  train_final.py          trains + saves the deployable model
-  predict.py              inference + explanations
+data/                     sample synthetic audit log + attack metadata + repo table
+tests/                    pytest suite       docs/DEMO_SCRIPT.md   2-minute demo script + interview Q&A
+.github/workflows/ci.yml  Dockerfile  requirements*.txt  pytest.ini
 ```
 
 ## Reproduce
