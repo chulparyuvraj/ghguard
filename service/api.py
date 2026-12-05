@@ -38,6 +38,9 @@ async def lifespan(app):
     STATE.clear()
 
 
+# Newer FastAPI releases ship built-in OpenTelemetry hooks that, combined with some opentelemetry-api versions,
+# crash every request ("TypeError: get_logger() takes 1 positional argument..."). This service does not use
+# OpenTelemetry, so switch it off. Older FastAPI versions simply ignore the unknown `telemetry` argument.
 app = FastAPI(title="GHGuard API", version="0.1.0", lifespan=lifespan,
               telemetry={"tracing": False, "metrics": False, "logs": False},
               description="Score GitHub audit-log events for compromised-token behavior. Research prototype trained on "

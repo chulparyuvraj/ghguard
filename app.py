@@ -20,13 +20,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "scripts"))
+from demo_data import load_demo_data  # noqa: E402
 from predict import Detector, REQUIRED  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DET = Detector(os.path.join(HERE, "artifacts"))
 META = DET.meta
-DEMO_DF = pd.read_csv(os.path.join(HERE, "data", "audit.csv.gz"), low_memory=False)
-DEMO_REPOS = pd.read_csv(os.path.join(HERE, "data", "audit_repos.csv"))
+DEMO_DF, DEMO_REPOS = load_demo_data(HERE)
 DEMO_ALERTS, _ = DET.score(DEMO_DF, DEMO_REPOS, alert_from=META["split"])
 MAX_ROWS = 1_000_000
 SHOW = ["rank", "token", "day", "score", "percentile_vs_normal", "severity", "why", "events"]

@@ -5,3 +5,7 @@ scikit-learn==1.9.1
 numpy
 joblib
 matplotlib
+# Upstream incompatibility (Dec 2026): FastAPI 0.165.x + opentelemetry-api 1.46.0 crash every request with
+# "TypeError: get_logger() takes 1 positional argument ...", breaking Gradio and FastAPI apps. Keep this pin until
+# FastAPI/OpenTelemetry release a fix, then remove it.
+opentelemetry-api<1.46
