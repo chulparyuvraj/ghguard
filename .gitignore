@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 .env
 *.log
+.pytest_cache/
+.ruff_cache/

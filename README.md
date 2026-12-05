@@ -107,6 +107,11 @@ quota (free accounts get a few GPU minutes per day, only used by the self-test).
 3. Do not add `torch` to requirements.txt (preinstalled on ZeroGPU). Check the build log; if it reports an
    incompatible package version, read the error text: it lists what is supported.
 
+## Git LFS note
+`artifacts/*.pt`, `artifacts/*.joblib` and `*.gz` are stored with Git LFS (required by Hugging Face). Install Git LFS
+(`git lfs install`) before cloning. If a model file is only ~130 bytes, it is an LFS pointer: run `git lfs pull`.
+The GitHub Actions workflow already uses `lfs: true`.
+
 ## Limitations
 Synthetic data; assumed `api.request` events and ASN enrichment; daily (not real-time) windows; uploaded logs need a
 baseline period; attack behaviors modeled on published patterns, not observed attacker tooling.

@@ -50,8 +50,18 @@ REASONS = {
 }
 
 
+def _check_not_lfs_pointer(path):
+    """Git LFS leaves ~130-byte text 'pointer' files when the real file was not downloaded."""
+    with open(path, "rb") as fh:
+        if fh.read(60).startswith(b"version https://git-lfs"):
+            raise RuntimeError(f"{path} is a Git LFS pointer, not the real file. Run `git lfs pull` "
+                               f"(in CI: set `lfs: true` on actions/checkout).")
+
+
 class Detector:
     def __init__(self, art_dir="artifacts", device="cpu"):
+        for name in ("gru.pt", "iso.joblib"):
+            _check_not_lfs_pointer(f"{art_dir}/{name}")
         self.meta = json.load(open(f"{art_dir}/meta.json"))
         self.device = device
         self.model = sm.SeqModel(self.meta["vocab"], hid=self.meta["hid"])

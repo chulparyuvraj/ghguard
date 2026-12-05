@@ -202,7 +202,8 @@ def gen_attacks(users, bots, repos, start, days, n_attacks, burn_in_frac, rng):
             actor, tok, victim_team = b.actor, b.tok, b.team
             asn = int(rng.choice(HOSTING + RES))
             ua = str(rng.choice(OBVIOUS_ATTACK_UA)) if obvious else b.ua
-            targets = repos[(repos.team != victim_team)].sample(int(rng.integers(15, 60)), random_state=int(rng.integers(0, 2**31)))
+            pool = repos[(repos.team != victim_team)]
+            targets = pool.sample(min(len(pool), int(rng.integers(15, 60))), random_state=int(rng.integers(0, 2**31)))
         else:
             u = users.iloc[int(rng.integers(0, len(users)))]
             actor, victim_team = u.actor, u.team
@@ -214,7 +215,8 @@ def gen_attacks(users, bots, repos, start, days, n_attacks, burn_in_frac, rng):
                 asn = int(rng.choice(HOSTING + CLOUD))
                 ua = str(rng.choice(OBVIOUS_ATTACK_UA)) if obvious else str(rng.choice(HUMAN_UA))
             n_t = {"mass_clone": (40, 220), "low_and_slow": (6, 30), "persistence": (5, 20)}[sc]
-            targets = repos[repos.team != victim_team].sample(int(rng.integers(*n_t)), random_state=int(rng.integers(0, 2**31)))
+            pool = repos[repos.team != victim_team]
+            targets = pool.sample(min(len(pool), int(rng.integers(*n_t))), random_state=int(rng.integers(0, 2**31)))
         meta.append({"attack_id": aid, "scenario": sc, "actor": actor, "hashed_token": tok["hash"], "start": t0,
                      "asn": asn, "obvious_ua": obvious})
         if sc == "mass_clone":
@@ -228,7 +230,7 @@ def gen_attacks(users, bots, repos, start, days, n_attacks, burn_in_frac, rng):
                     rows.append(ev(t, "repo.download_zip", actor, tok, asn, ua, rng, rp.repo, bool(rp.public), label=label("exfil")))
         elif sc == "low_and_slow":
             for d in range(int(rng.integers(8, 25))):
-                for rp in targets.sample(int(rng.integers(0, 3)), random_state=int(rng.integers(0, 2**31))).itertuples() if len(targets) else []:
+                for rp in targets.sample(min(len(targets), int(rng.integers(0, 3))), random_state=int(rng.integers(0, 2**31))).itertuples() if len(targets) else []:
                     tt = t0 + pd.Timedelta(days=d, hours=float(rng.normal(0, 3)) % 24)
                     rows.append(ev(tt, "git.clone", actor, tok, asn, ua, rng, rp.repo, bool(rp.public), label=label("collection")))
                 if rng.random() < 0.3:
@@ -246,6 +248,18 @@ def gen_attacks(users, bots, repos, start, days, n_attacks, burn_in_frac, rng):
     return rows, pd.DataFrame(meta)
 
 
+def generate(users=150, bots=20, teams=20, repos_per_team=12, days=60, attacks=40, burn_in=0.4, seed=7):
+    """Returns (events_df, attacks_meta_df, repos_df). Deterministic for a given seed."""
+    rng = np.random.default_rng(seed)
+    start = pd.Timestamp("2026-09-01", tz="UTC")
+    repos, users_df, bots_df = build_world(users, bots, teams, repos_per_team, rng)
+    rows = gen_normal(users_df, bots_df, repos, start, days, rng)
+    arows, meta = gen_attacks(users_df, bots_df, repos, start, days, attacks, burn_in, rng)
+    df = pd.DataFrame(rows + arows).sort_values("@timestamp").reset_index(drop=True)
+    df["@timestamp"] = df["@timestamp"].dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    return df, meta, repos
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--users", type=int, default=150)
@@ -258,13 +272,7 @@ def main():
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default="data/audit.csv.gz")
     a = ap.parse_args()
-    rng = np.random.default_rng(a.seed)
-    start = pd.Timestamp("2026-09-01", tz="UTC")
-    repos, users, bots = build_world(a.users, a.bots, a.teams, a.repos_per_team, rng)
-    rows = gen_normal(users, bots, repos, start, a.days, rng)
-    arows, meta = gen_attacks(users, bots, repos, start, a.days, a.attacks, a.burn_in, rng)
-    df = pd.DataFrame(rows + arows).sort_values("@timestamp").reset_index(drop=True)
-    df["@timestamp"] = df["@timestamp"].dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    df, meta, repos = generate(a.users, a.bots, a.teams, a.repos_per_team, a.days, a.attacks, a.burn_in, a.seed)
     df.to_csv(a.out, index=False)
     meta.to_csv(a.out.replace(".csv.gz", "_attacks.csv").replace(".csv", "_attacks.csv") if a.out.endswith(".csv") else a.out + ".attacks.csv", index=False)
     repos.to_csv(a.out.split(".csv")[0] + "_repos.csv", index=False)
