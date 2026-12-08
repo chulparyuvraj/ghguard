@@ -11,6 +11,12 @@ Have these open before recording: the Hugging Face Space, the GitHub README (arc
 | 1:35-1:50 | Terminal: `python scripts/api_demo.py` | "The same model is a FastAPI service: key-protected, with webhook alerts and a dry-run revocation plan. I deliberately did not automate revocation, because a statistical score could lock out a legitimate engineer." |
 | 1:50-2:00 | README "Limitations" | "Honest limits: synthetic data, daily windows, and gains varied across seeds. Next step is validating on real logs and moving to streaming." |
 
+**If someone asks "what can I do in this demo?"** (no file needed):
+1. *Live demo* tab: look at the ranked alerts, drag the slider, pick an alert number to see the token's timeline and raw events.
+2. *Score your own log* tab: click the sample row, press **Score**, and read the plain-language reasons.
+3. Bring your own data: any CSV with the columns listed on that tab; the files in the repo's `sample/` folder show the format.
+Say plainly that the data is synthetic, so the `ground_truth_attack` column is only possible in this demo.
+
 Recording tips: do one dry run first; keep the browser zoom at 125%; don't show your tokens or terminal history; export as MP4 and put the link at the top of the README.
 
 ---

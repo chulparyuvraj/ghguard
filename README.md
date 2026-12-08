@@ -31,6 +31,14 @@ exists). Treat all numbers as results on a benchmark I designed, not as real-wor
 Across 3 fresh seeds the PR-AUC gain from sequence surprise was +0.04 to +0.09, but recall / low-and-slow gains
 were inconsistent (0.57–0.86 low-and-slow). Do not over-read a single seed.
 
+## Try the live demo (no files needed)
+1. **Live demo** tab: ranked alerts on the bundled synthetic log; pick an alert number to see the token's timeline and raw events.
+2. **Score your own log** tab: click the sample row ("No file? Click this row...") and press **Score**. It scores 20,944 synthetic
+   events from 44 tokens (14 attacked) and shows alerts with reasons plus a `ground_truth_attack` column, because the data is synthetic.
+3. **Your own data:** upload a CSV with columns `@timestamp, action, hashed_token, asn, asn_kind, user_agent, repo` (a baseline period
+   before the days you care about is needed). Files to download: `sample/sample_audit_log.csv` and `sample/sample_repos.csv`.
+   Rebuild them with `python scripts/make_sample.py`.
+
 ## Architecture
 ```mermaid
 flowchart LR
@@ -83,6 +91,7 @@ service/                  FastAPI scoring API (api.py) + webhook & dry-run revoc
 scripts/                  synth_github_audit.py, baseline_eval.py, week2_eval.py, seq_model.py,
                           train_final.py, predict.py, api_demo.py
 artifacts/                gru.pt, iso.joblib, meta.json   (produced by train_final.py)
+sample/                   small downloadable demo log + repo table (used by the app's example row)
 data/                     sample synthetic audit log + attack metadata + repo table
 tests/                    pytest suite       docs/DEMO_SCRIPT.md   2-minute demo script + interview Q&A
 .github/workflows/ci.yml  Dockerfile  requirements*.txt  pytest.ini

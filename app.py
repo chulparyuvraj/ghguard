@@ -150,6 +150,10 @@ with gr.Blocks(title="GHGuard - compromised GitHub token detection") as demo:
         alert_from = gr.Textbox(label="Alert from (YYYY-MM-DD, blank = last 7 days)", value="")
         k2 = gr.Slider(5, 100, value=25, step=5, label="Top alerts")
         go = gr.Button("Score", variant="primary")
+        _sa, _sr = os.path.join(HERE, "sample", "sample_audit_log.csv"), os.path.join(HERE, "sample", "sample_repos.csv")
+        if os.path.exists(_sa) and os.path.exists(_sr):
+            gr.Examples(examples=[[_sa, _sr, "2026-09-25", 25]], inputs=[f_audit, f_repos, alert_from, k2],
+                        label="No file? Click this row to load a sample log (44 tokens, synthetic), then press Score")
         msg2 = gr.Markdown()
         table2 = gr.Dataframe(interactive=False, wrap=True)
         st_alerts, st_df = gr.State(), gr.State()
