@@ -125,6 +125,3 @@ The GitHub Actions workflow already uses `lfs: true`.
 Synthetic data; assumed `api.request` events and ASN enrichment; daily (not real-time) windows; uploaded logs need a
 baseline period; attack behaviors modeled on published patterns, not observed attacker tooling.
 
-
-## Idea
-Recently SAP face a security problem to solve that problem, I got this small Idea 
