@@ -58,6 +58,34 @@ def _check_not_lfs_pointer(path):
                                f"(in CI: set `lfs: true` on actions/checkout).")
 
 
+# Plain-English versions of the same reasons, written for people who do not know what an ASN or a user agent is.
+REASONS_PLAIN = {
+    "n_rare_team_clone_7d": "In the past week it copied {v:.0f} code projects that belong to teams it does not normally work with",
+    "n_rare_team_clone": "It copied {v:.0f} code projects from teams it does not normally work with",
+    "n_rare_asn_ev_7d": "{v:.0f} actions this week came from an internet connection this key rarely uses",
+    "n_rare_asn_ev": "{v:.0f} actions came from an internet connection this key rarely uses",
+    "max_rar_asn": "It connected from a very unusual place for this key",
+    "n_rare_ua_ev_7d": "{v:.0f} actions this week used a program this key rarely uses",
+    "n_rare_ua_ev": "{v:.0f} actions used a program or tool this key rarely uses",
+    "max_rar_ua": "It used a very unusual program or tool for this key",
+    "n_clone": "It copied (cloned) {v:.0f} code projects in a single day",
+    "n_api": "It sent GitHub {v:.0f} information requests in a single day",
+    "n_persist": "It created {v:.0f} new keys or app connections, which attackers use to keep their access",
+    "n_repos": "It touched {v:.0f} different code projects in a single day",
+    "n_new_asn": "{v:.0f} internet connection(s) this key had never used before",
+    "n_new_ua": "{v:.0f} program(s) this key had never used before",
+    "n_new_repo": "{v:.0f} code projects this key had never touched before",
+    "frac_hosting": "{v:.0%} of its activity came from data-center or VPN connections rather than ordinary internet providers",
+    "frac_night": "{v:.0%} of its activity happened at night (UTC)",
+    "n_clone_ratio": "{v:.1f} times more copying than usual",
+    "n_events_ratio": "{v:.1f} times more activity than usual",
+    "n_repos_ratio": "{v:.1f} times more projects than usual",
+    "n_hi_surprise": "The pattern-learning model found {v:.0f} very unexpected actions that day",
+    "n_hi_surprise_7d": "The pattern-learning model found {v:.0f} very unexpected actions in the past week",
+    "max_nll_tot": "The pattern-learning model saw an action that rarely follows the ones before it",
+}
+
+
 class Detector:
     def __init__(self, art_dir="artifacts", device="cpu"):
         for name in ("gru.pt", "iso.joblib"):
@@ -83,20 +111,30 @@ class Detector:
     def _percentile(self, feat, v):
         return max(0, int(np.searchsorted(self.ref[feat], v, side="right")) - 1)
 
-    def _explain(self, row, k=3):
+    def _top_reasons(self, row, k=3):
+        """The k most unusual signals as (feature, value), most unusual first."""
         cands = []
-        for feat, tpl in REASONS.items():
+        for feat in REASONS:
             if feat not in self.ref:
                 continue
             v = float(row[feat])
             p = self._percentile(feat, v)
-            ref99 = self.ref[feat][99]
             if p >= 99 and v > 0:
-                cands.append((p, v / (ref99 + 1e-9), tpl.format(v=v)))
+                cands.append((p, v / (self.ref[feat][99] + 1e-9), feat, v))
         cands.sort(key=lambda t: (t[0], t[1]), reverse=True)
-        if not cands:
+        return [(feat, v) for _, _, feat, v in cands[:k]]
+
+    def _explain(self, row, k=3):
+        top = self._top_reasons(row, k)
+        if not top:
             return "no single dominant signal; combination of mildly unusual behaviors"
-        return "; ".join(t for _, _, t in cands[:k])
+        return "; ".join(REASONS[f].format(v=v) for f, v in top)
+
+    def _explain_plain(self, row, k=3):
+        top = self._top_reasons(row, k)
+        if not top:
+            return ["No single thing stands out; several small oddities add up"]
+        return [REASONS_PLAIN[f].format(v=v) for f, v in top]
 
     def _severity(self, s):
         pct = float(np.interp(s, self.score_ref, self.score_pcts, left=0, right=100))
@@ -137,6 +175,7 @@ class Detector:
             "percentile_vs_normal": [round(p, 2) for p, _ in sev],
             "severity": [s for _, s in sev],
             "why": [self._explain(r) for _, r in f.iterrows()],
+            "why_plain": [self._explain_plain(r) for _, r in f.iterrows()],
             "events": f.n_events.astype(int).values,
             "token_full": f.hashed_token.values,
         })

@@ -32,12 +32,22 @@ Across 3 fresh seeds the PR-AUC gain from sequence surprise was +0.04 to +0.09, 
 were inconsistent (0.57–0.86 low-and-slow). Do not over-read a single seed.
 
 ## Try the live demo (no files needed)
-1. **Live demo** tab: ranked alerts on the bundled synthetic log; pick an alert number to see the token's timeline and raw events.
-2. **Score your own log** tab: click the sample row ("No file? Click this row...") and press **Score**. It scores 20,944 synthetic
-   events from 44 tokens (14 attacked) and shows alerts with reasons plus a `ground_truth_attack` column, because the data is synthetic.
-3. **Your own data:** upload a CSV with columns `@timestamp, action, hashed_token, asn, asn_kind, user_agent, repo` (a baseline period
-   before the days you care about is needed). Files to download: `sample/sample_audit_log.csv` and `sample/sample_repos.csv`.
-   Rebuild them with `python scripts/make_sample.py`.
+The web app is written for people with **no ML or security background**:
+1. **See it in action:** a ranked list of suspicious days, each with plain-English reasons and a "how unusual" bar. Pick one to
+   see a day-by-day chart of that key and what to do next.
+2. **Try it on a file:** press **Try the sample data** (one click), or upload your own CSV (`sample/` shows the format).
+3. **How it works & limits:** plain explanations, honest limitations, privacy note and a glossary.
+
+### UX decisions (and the rule behind each)
+| Decision | Rule it follows |
+|---|---|
+| Hero explains the purpose in one sentence + "what is an access key?" | Match between system and real world; progressive disclosure |
+| Step trail on each tab; one primary button | Recognition over recall; Hick's law (fewer choices) |
+| Priority shown as text ("High priority") plus colour; all text/background pairs tested for WCAG AA contrast | Accessibility: never rely on colour alone |
+| Progress messages, friendly error messages that say how to fix the problem, empty states | Visibility of system status; help users recover from errors |
+| "What to do next" box; nothing is ever revoked automatically | User control and safety |
+| Uploaded text is HTML-escaped; privacy note warns against uploading sensitive logs | Security and honest expectations |
+| Own backgrounds on every block, so it reads in light and dark mode | Consistency across themes |
 
 ## Architecture
 ```mermaid
@@ -78,7 +88,7 @@ request, so the API cannot be used for SSRF; webhook failures never break scorin
 
 ## Tests and CI
 ```
-pip install torch -r requirements-dev.txt && pytest -q      # 38 tests, ~30 s
+pip install torch -r requirements-dev.txt && pytest -q      # 73 tests, ~1-2 min
 ```
 Covers the data generator (determinism, clean burn-in, labels), leakage-sensitive feature code (verified to **fail** if a
 leakage bug is injected), windowing, inference output contract, the API (auth, validation, webhook, dry-run) and the
@@ -124,4 +134,3 @@ The GitHub Actions workflow already uses `lfs: true`.
 ## Limitations
 Synthetic data; assumed `api.request` events and ASN enrichment; daily (not real-time) windows; uploaded logs need a
 baseline period; attack behaviors modeled on published patterns, not observed attacker tooling.
-
