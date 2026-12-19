@@ -2,3 +2,7 @@
 -r requirements-api.txt
 pytest
 ruff
+# optional: lets tests/test_ui_html.py check text colours against Gradio's real CSS (skipped if unavailable)
+weasyprint
+pypdfium2
+pillow

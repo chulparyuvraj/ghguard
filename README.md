@@ -38,6 +38,8 @@ The web app is written for people with **no ML or security background**:
 2. **Try it on a file:** press **Try the sample data** (one click), or upload your own CSV (`sample/` shows the format).
 3. **How it works & limits:** plain explanations, honest limitations, privacy note and a glossary.
 
+Preview the interface without a browser (light + dark, with Gradio's real CSS applied): `python scripts/ui_preview.py` writes `preview/ui_light.png` and `preview/ui_dark.png`.
+
 ### UX decisions (and the rule behind each)
 | Decision | Rule it follows |
 |---|---|
@@ -47,7 +49,7 @@ The web app is written for people with **no ML or security background**:
 | Progress messages, friendly error messages that say how to fix the problem, empty states | Visibility of system status; help users recover from errors |
 | "What to do next" box; nothing is ever revoked automatically | User control and safety |
 | Uploaded text is HTML-escaped; privacy note warns against uploading sensitive logs | Security and honest expectations |
-| Own backgrounds on every block, so it reads in light and dark mode | Consistency across themes |
+| Separate light and dark palettes (dark grey surfaces, softened text, desaturated accents); styles reset against Gradio's own CSS; a test checks every piece of text against Gradio's real CSS in both themes | Accessibility; consistency across themes |
 
 ## Architecture
 ```mermaid

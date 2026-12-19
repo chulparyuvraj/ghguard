@@ -28,6 +28,8 @@ from demo_data import load_demo_data  # noqa: E402
 from predict import Detector, REQUIRED  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+THEME = gr.themes.Soft(primary_hue="indigo", neutral_hue="slate",
+                       font=[gr.themes.GoogleFont("Inter"), "ui-sans-serif", "system-ui", "sans-serif"])
 DET = Detector(os.path.join(HERE, "artifacts"))
 META = DET.meta
 DEMO_DF, DEMO_REPOS = load_demo_data(HERE)
@@ -280,4 +282,4 @@ with gr.Blocks(title="GHGuard: spot stolen GitHub access keys") as demo:
                 gpu_btn.click(gpu_selftest, None, gpu_out)
 
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(theme=THEME)
