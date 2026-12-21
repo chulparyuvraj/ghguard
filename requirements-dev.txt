@@ -2,6 +2,8 @@
 -r requirements-api.txt
 pytest
 ruff
+# Match the Gradio SDK version declared in the Hugging Face Space metadata.
+gradio==6.33.0
 # optional: lets tests/test_ui_html.py check text colours against Gradio's real CSS (skipped if unavailable)
 weasyprint
 pypdfium2
